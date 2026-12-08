@@ -12,10 +12,11 @@
 #include "ghdb-cgi-bin.h"
 
 /*
-gcc update.c -o update.cgi -I/usr/include/mysql -lmysqlclient && chmod 755 update.cgi && sudo cp update.cgi /usr/lib/cgi-bin
+gcc update.c -o update.cgi -Wall -Wextra -I /usr/include/mysql -l mysqlclient && chmod 755 update.cgi && sudo cp update.cgi /usr/lib/cgi-bin
 
 cat Apple.txt | env CONTENT_LENGTH=`stat -c %s Apple.txt` ./update.cgi
 
+clear && cppcheck --enable=all --force --suppress=variableScope --suppress=missingIncludeSystem --suppress=*:*\/usr/include/stdlib.h --suppress=*:*\/usr/include/aarch64-linux-gnu/bits/stdlib-ldbl.h --suppress=*:*\/usr/include/aarch64-linux-gnu/bits/stdio-ldbl.h --suppress=*:*\/usr/include/aarch64-linux-gnu/bits/stdio.h --suppress=*:*\/usr/include/aarch64-linux-gnu/bits/byteswap.h --suppress=*:*\/usr/include/aarch64-linux-gnu/bits/uintn-identity.h -I /usr/include -I /usr/include/linux -I /usr/include/mysql -I /usr/lib/gcc/aarch64-linux-gnu/13/include -I /usr/include/aarch64-linux-gnu/ --checkers-report=checker_report.txt update.c
 */
 
 int main(int argc, char const *argv[])
@@ -26,8 +27,8 @@ int main(int argc, char const *argv[])
 	struct KEY_VALUE *key_values = NULL;
 
 	char **values = NULL;
-	int field_index = 0;
-	int values_index = 0;
+	int field_index;
+	//int values_index = 0;
 	int values_length = 0;
 	char *temp = NULL;
 
@@ -40,7 +41,8 @@ int main(int argc, char const *argv[])
 	long unsigned *bind_param_length = NULL;
 	int bind_params_index = 0;
 
-	uint64_t affected_rows = 0;
+	//uint64_t 
+	unsigned long long affected_rows = 0;
 
 	debug = getenv("GHDB_DEBUG") == NULL ? 0 : atoi(getenv("GHDB_DEBUG"));
 
@@ -64,7 +66,7 @@ int main(int argc, char const *argv[])
 	if (debug > 0) dprintf(2, "New prepared statement: %p\n", stmt);
 
 	if (debug > 0) dprintf(2, "Prepare the statement.\n");
-	i = mysql_stmt_prepare(stmt, ghdb_update, strlen(ghdb_update));
+	(void) mysql_stmt_prepare(stmt, ghdb_update, strlen(ghdb_update));
 	if (mysql_stmt_errno(stmt) != 0)
 	{
 		dprintf(2, "%s\n", mysql_stmt_error(stmt));
@@ -117,6 +119,12 @@ int main(int argc, char const *argv[])
 			} 
 		}
 	}
+	else
+	{
+		fprintf(stderr, "Nothing specified to update.\n");
+		printf("Status: 400 Bad Request\n\n");
+		exit(EXIT_SUCCESS);
+	}
 
 	if (debug > 0) fprintf(stderr, "Build the bind_param variable.\n");
 	bind_params = (struct MYSQL_BIND *)malloc(sizeof(struct MYSQL_BIND) * NUM_FIELDS);
@@ -125,8 +133,11 @@ int main(int argc, char const *argv[])
 		fprintf(stderr, "Failed to allocate bind_params memory.\n");
 		exit(EXIT_FAILURE);
 	}
-	if (debug > 0) fprintf(stderr, "Set the bind_param array to zeroes.\n");
-	memset(bind_params, 0, sizeof(struct MYSQL_BIND) * NUM_FIELDS);
+	else
+	{
+		if (debug > 0) fprintf(stderr, "Set the bind_param array to zeroes.\n");
+		memset(bind_params, 0, sizeof(struct MYSQL_BIND) * NUM_FIELDS);
+	}
 	if (debug > 0) fprintf(stderr, "bind_params=%p\n", bind_params);
 
 	bind_params_index = -1;
@@ -147,7 +158,7 @@ int main(int argc, char const *argv[])
 		}
 		strcpy(bind_param_buffer, strlen(*(values + i)) == 0 ? "" : *(values + i));
 
-		if (debug > 0) fprintf(stderr, "Allocate bind_param_length memory for %ld.\n", strlen(*(values + i)));
+		if (debug > 0) fprintf(stderr, "Allocate bind_param_length memory for %zu.\n", strlen(*(values + i)));
 		bind_param_length = malloc(sizeof(unsigned long int));
 		if (bind_param_length == NULL)
 		{
@@ -187,7 +198,7 @@ int main(int argc, char const *argv[])
 	}
 	strcpy(bind_param_buffer, *(values + 0));
 
-	if (debug > 0) fprintf(stderr, "Allocate bind_param_length memory for %ld.\n", strlen(*(values + 0)));
+	if (debug > 0) fprintf(stderr, "Allocate bind_param_length memory for %zu.\n", strlen(*(values + 0)));
 	bind_param_length = malloc(sizeof(unsigned long int));
 	if (bind_param_length == NULL)
 	{
@@ -230,7 +241,7 @@ int main(int argc, char const *argv[])
 	}
 
 	affected_rows = mysql_stmt_affected_rows(stmt);
-	if (debug > 0) fprintf(stderr, "%ld row updated.\n", affected_rows);
+	if (debug > 0) fprintf(stderr, "%llu row updated.\n", affected_rows);
 
 	printf("Status: 303 See other\n");
 	printf("Location: /cgi-bin/select.cgi\n\n");

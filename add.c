@@ -12,16 +12,17 @@
 #include "ghdb-cgi-bin.h"
 
 /*
-gcc add.c -I/usr/include/mysql -lmysqlclient -o add.cgi && chmod 755 add.cgi
+gcc add.c    -o add.cgi    -Wall -Wextra -I /usr/include/mysql -l mysqlclient && chmod 755 add.cgi    && sudo cp add.cgi    /usr/lib/cgi-bin
 
+clear && cppcheck --enable=all --force --suppress=variableScope --suppress=missingIncludeSystem --suppress=*:*\/usr/include/stdlib.h --suppress=*:*\/usr/include/aarch64-linux-gnu/bits/stdlib-ldbl.h --suppress=*:*\/usr/include/aarch64-linux-gnu/bits/stdio-ldbl.h --suppress=*:*\/usr/include/aarch64-linux-gnu/bits/stdio.h --suppress=*:*\/usr/include/aarch64-linux-gnu/bits/byteswap.h --suppress=*:*\/usr/include/aarch64-linux-gnu/bits/uintn-identity.h -I /usr/include -I /usr/include/linux -I /usr/include/mysql -I /usr/lib/gcc/aarch64-linux-gnu/13/include -I /usr/include/aarch64-linux-gnu/ --checkers-report=checker_report.txt add.c
 */
 
-int main(int argc, char const *argv[])
+int main()
 {
 	int i = 0;
 
-	char *file_buffer = NULL;
-	char *file_name = "/var/www/html/ghdbform.html";
+	const char *file_buffer = NULL;
+	const char *file_name = "/var/www/html/ghdbform.html";
 	char *pointer = NULL;
 	char *temp_buffer = NULL;
 
@@ -33,7 +34,7 @@ int main(int argc, char const *argv[])
 	temp_buffer = malloc(strlen(file_buffer) + 1);
 	if (temp_buffer == NULL) 
 	{
-		printf("Failed to allocate %ld bytes of memory for temp_buffer.\n", strlen(file_buffer) + 1);
+		printf("Failed to allocate %zu bytes of memory for temp_buffer.\n", strlen(file_buffer) + 1);
 		exit(EXIT_FAILURE);
 	}
 	strcpy(temp_buffer, file_buffer);

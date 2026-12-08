@@ -12,13 +12,14 @@
 #include "ghdb-cgi-bin.h"
 
 /*
-gcc insert.c -o insert.cgi -I/usr/include/mysql -lmysqlclient && chmod 755 insert.cgi
+gcc insert.c -o insert.cgi -Wall -Wextra -I /usr/include/mysql -l mysqlclient && chmod 755 insert.cgi && sudo cp insert.cgi /usr/lib/cgi-bin
 
 cat Apple.txt | env CONTENT_LENGTH=`stat -c %s Apple.txt` ./insert.cgi
 
+clear && cppcheck --enable=all --force --suppress=variableScope --suppress=missingIncludeSystem --suppress=*:*\/usr/include/stdlib.h --suppress=*:*\/usr/include/aarch64-linux-gnu/bits/stdlib-ldbl.h --suppress=*:*\/usr/include/aarch64-linux-gnu/bits/stdio-ldbl.h --suppress=*:*\/usr/include/aarch64-linux-gnu/bits/stdio.h --suppress=*:*\/usr/include/aarch64-linux-gnu/bits/byteswap.h --suppress=*:*\/usr/include/aarch64-linux-gnu/bits/uintn-identity.h -I /usr/include -I /usr/include/linux -I /usr/include/mysql -I /usr/lib/gcc/aarch64-linux-gnu/13/include -I /usr/include/aarch64-linux-gnu/ --checkers-report=checker_report.txt insert.c
 */
 
-int main(int argc, char const *argv[])
+int main()
 {
 	int i = 0;
 
@@ -26,22 +27,23 @@ int main(int argc, char const *argv[])
 	struct KEY_VALUE *key_values = NULL;
 
 	char **values = NULL;
-	int field_index = 0;
-	int values_index = 0;
+	int field_index;
+	//int values_index = 0;
 	int values_length = 0;
-	char *temp = NULL;
+	char *temp;
 
-	long unsigned lengths[NUM_FIELDS];
+	//long unsigned lengths[NUM_FIELDS];
 
 	MYSQL *mysql = NULL;
 	MYSQL_STMT *stmt = NULL;
 
 	MYSQL_BIND bind_params[NUM_FIELDS];
-	bool *bind_param_is_null = NULL;
-	char *bind_param_buffer = NULL;
-	long unsigned *bind_param_length = NULL;
+	bool *bind_param_is_null;
+	char *bind_param_buffer;
+	long unsigned *bind_param_length;
 
-	uint64_t affected_rows = 0;
+	//uint64_t 
+	unsigned long long affected_rows = 0;
 
 	debug = getenv("GHDB_DEBUG") == NULL ? 0 : atoi(getenv("GHDB_DEBUG"));
 
@@ -64,7 +66,7 @@ int main(int argc, char const *argv[])
 	if (debug > 0) dprintf(2, "New prepared statement: %p\n", stmt);
 
 	if (debug > 0) dprintf(2, "Prepare the statement.\n");
-	i = mysql_stmt_prepare(stmt, ghdb_insert, strlen(ghdb_insert));
+	(void) mysql_stmt_prepare(stmt, ghdb_insert, strlen(ghdb_insert));
 	if (mysql_stmt_errno(stmt) != 0)
 	{
 		dprintf(2, "%s\n", mysql_stmt_error(stmt));
@@ -118,6 +120,12 @@ int main(int argc, char const *argv[])
 			} 
 		}
 	}
+	else
+	{
+		fprintf(stderr, "Nothing specified to insert.\n");
+		printf("Status: 400 Bad Request\n\n");
+		exit(EXIT_SUCCESS);
+	}
 
 	if (debug > 0) fprintf(stderr, "Build the bind variable.\n");
 	if (debug > 0) fprintf(stderr, "Set the bind array to zeroes.\n");
@@ -139,7 +147,7 @@ int main(int argc, char const *argv[])
 			exit(EXIT_FAILURE);
 		}
 		*(bind_param_length) = strlen(*(values + i));
-		lengths[i] = *(bind_param_length);
+		//lengths[i] = *(bind_param_length);
 
 		bind_param_is_null = malloc(sizeof(int));
 		if (bind_param_is_null == NULL)
@@ -173,7 +181,7 @@ int main(int argc, char const *argv[])
 	}
 
 	affected_rows = mysql_stmt_affected_rows(stmt);
-	if (debug > 0) fprintf(stderr, "%ld row inserted.\n", affected_rows);
+	if (debug > 0) fprintf(stderr, "%llu row inserted.\n", affected_rows);
 
 	printf("Status: 303 See other\n");
 	printf("Location: /cgi-bin/add.cgi\n\n");

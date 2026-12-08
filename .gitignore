@@ -6,6 +6,7 @@
 html_encode
 strrep
 url_decode
+checker_report.txt
 
 # Prerequisites
 *.d

@@ -12,9 +12,11 @@
 #include "ghdb-cgi-bin.h"
 
 /*
-gcc delete.c -o delete.cgi -I/usr/include/mysql -lmysqlclient && chmod 755 delete.cgi && sudo cp delete.cgi /usr/lib/cgi-bin
+gcc delete.c -o delete.cgi -Wall -Wextra -I /usr/include/mysql -l mysqlclient && chmod 755 delete.cgi && sudo cp delete.cgi /usr/lib/cgi-bin
 
 cat Apple.delete | env CONTENT_LENGTH=`stat -c %s Apple.delete` ./delete.cgi
+
+clear && cppcheck --enable=all --force --suppress=variableScope --suppress=missingIncludeSystem --suppress=*:*\/usr/include/stdlib.h --suppress=*:*\/usr/include/aarch64-linux-gnu/bits/stdlib-ldbl.h --suppress=*:*\/usr/include/aarch64-linux-gnu/bits/stdio-ldbl.h --suppress=*:*\/usr/include/aarch64-linux-gnu/bits/stdio.h --suppress=*:*\/usr/include/aarch64-linux-gnu/bits/byteswap.h --suppress=*:*\/usr/include/aarch64-linux-gnu/bits/uintn-identity.h -I /usr/include -I /usr/include/linux -I /usr/include/mysql -I /usr/lib/gcc/aarch64-linux-gnu/13/include -I /usr/include/aarch64-linux-gnu/ --checkers-report=checker_report.txt delete.c
 */
 
 int main(int argc, char const *argv[])
@@ -25,10 +27,10 @@ int main(int argc, char const *argv[])
 	struct KEY_VALUE *key_values = NULL;
 
 	char **values = NULL;
-	int field_index = 0;
-	int values_index = 0;
+	int field_index;
+	//int values_index = 0;
 	int values_length = 0;
-	char *temp = NULL;
+	char *temp;
 
 	MYSQL *mysql = NULL;
 	MYSQL_STMT *stmt = NULL;
@@ -39,7 +41,8 @@ int main(int argc, char const *argv[])
 	long unsigned *bind_param_length = NULL;
 	int bind_params_index = 0;
 
-	uint64_t affected_rows = 0;
+	//uint64_t
+	unsigned long long affected_rows = 0;
 
 	/*
 		Get a connection to MySQL
@@ -61,7 +64,7 @@ int main(int argc, char const *argv[])
 	if (debug > 0) dprintf(2, "New prepared statement: %p\n", stmt);
 
 	if (debug > 0) dprintf(2, "Prepare the statement.\n");
-	i = mysql_stmt_prepare(stmt, ghdb_delete, strlen(ghdb_delete));
+	(void) mysql_stmt_prepare(stmt, ghdb_delete, strlen(ghdb_delete));
 	if (mysql_stmt_errno(stmt) != 0)
 	{
 		dprintf(2, "%s\n", mysql_stmt_error(stmt));
@@ -114,6 +117,12 @@ int main(int argc, char const *argv[])
 			} 
 		}
 	}
+	else
+	{
+		fprintf(stderr, "Nothing specified to delete.\n");
+		printf("Status: 400 Bad Request\n\n");
+		exit(EXIT_SUCCESS);
+	}
 
 	if (debug > 0) fprintf(stderr, "Build the bind_param variable.\n");
 	bind_params = (struct MYSQL_BIND *)malloc(sizeof(struct MYSQL_BIND) * NUM_FIELDS);
@@ -142,7 +151,7 @@ int main(int argc, char const *argv[])
 	}
 	strcpy(bind_param_buffer, *(values + 0));
 
-	if (debug > 0) fprintf(stderr, "Allocate bind_param_length memory for %ld.\n", strlen(*(values + 0)));
+	if (debug > 0) fprintf(stderr, "Allocate bind_param_length memory for %zu.\n", strlen(*(values + 0)));
 	bind_param_length = malloc(sizeof(unsigned long int));
 	if (bind_param_length == NULL)
 	{
@@ -184,7 +193,7 @@ int main(int argc, char const *argv[])
 	}
 
 	affected_rows = mysql_stmt_affected_rows(stmt);
-	if (debug > 0) fprintf(stderr, "%ld row deleted.\n", affected_rows);
+	if (debug > 0) fprintf(stderr, "%llu row deleted.\n", affected_rows);
 
 	printf("Status: 303 See other\n");
 	printf("Location: /cgi-bin/select.cgi\n\n");
