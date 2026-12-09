@@ -464,18 +464,12 @@ int main(int argc, char const *argv[])
 		}
 
 		row_length = strlen(row) + 700;
-		temp = row;
 		row = (char *)realloc(row, sizeof(char) * row_length);
 		if (row == NULL)
 		{
 			fprintf(stderr, "Failed to reallocate row memory.\n");
 			exit(EXIT_FAILURE);
 		}
-		if (temp != row)
-		{
-			free(temp);
-		}
-		temp = NULL;
 		strcat(row, "\t\t\t<tr");
 		if (alt % 2 == 0)
 		{
